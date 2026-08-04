@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { PacienteService } from '../../../../core/services/paciente';
 import { AuthService } from '../../../../core/services/auth';
+import { environment } from '../../../../environments/environment'; // Ajusta los puntos relativos según tu estructura de carpetas
 import Swal from 'sweetalert2';
 
 @Component({
@@ -18,6 +19,7 @@ export class ListaPacientesComponent implements OnInit {
   private authService = inject(AuthService);
   private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
+  private apiUrl = environment.apiUrl;
   
   pacientes: any[] = [];
   cargando: boolean = true;
@@ -74,7 +76,7 @@ export class ListaPacientesComponent implements OnInit {
     return this.pacientes.filter(paciente => {
       const nombreCompleto = `${paciente.nombres} ${paciente.apellidos}`.toLowerCase();
       const coincideNombre = nombreCompleto.includes(this.filtroTexto.toLowerCase()) || 
-                             (paciente.cedula && paciente.cedula.includes(this.filtroTexto));
+                           (paciente.cedula && paciente.cedula.includes(this.filtroTexto));
       
       let coincideEstado = true;
       const estadoPaciente = paciente.estado !== false; 
@@ -117,7 +119,6 @@ export class ListaPacientesComponent implements OnInit {
     this.cargando = true;
     this.pacienteService.getPacientes().subscribe({
       next: (data: any) => {
-        // Ordenamos para que los últimos agregados salgan primero
         this.pacientes = data.sort((a: any, b: any) => b.id_paciente - a.id_paciente);
         this.cargando = false;
         this.cdr.detectChanges();
@@ -131,7 +132,7 @@ export class ListaPacientesComponent implements OnInit {
   }
 
   cargarEspecialidades() {
-    this.http.get<any[]>('http://localhost:3000/api/especialidades').subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/especialidades`).subscribe({
       next: (data) => {
         this.especialidades = data;
         this.cdr.detectChanges();
@@ -145,7 +146,7 @@ export class ListaPacientesComponent implements OnInit {
       this.medicosDisponibles = [];
       return;
     }
-    this.http.get<any[]>(`http://localhost:3000/api/medicos/especialidad/${idEspecialidad}`).subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/medicos/especialidad/${idEspecialidad}`).subscribe({
       next: (data) => {
         this.medicosDisponibles = data;
         this.cdr.detectChanges();
@@ -176,14 +177,12 @@ export class ListaPacientesComponent implements OnInit {
       ...this.nuevaCita
     };
 
-    this.http.post('http://localhost:3000/api/citas', datosCita).subscribe({
+    this.http.post(`${this.apiUrl}/citas`, datosCita).subscribe({
       next: () => {
         Swal.fire('¡Éxito!', 'Cita agendada exitosamente', 'success');
       },
       error: (err) => {
         console.error('Error al guardar la cita', err);
-        
-        // Verificamos si el error viene de la excepción del trigger de la base de datos
         const mensajeBackend = err?.error?.error || err?.error?.message;
         
         if (mensajeBackend && mensajeBackend.includes('Conflicto de Agenda')) {
@@ -225,7 +224,7 @@ export class ListaPacientesComponent implements OnInit {
     }
 
     if (this.editandoPaciente && this.pacienteActual.id_paciente) {
-      this.http.put(`http://localhost:3000/api/pacientes/${this.pacienteActual.id_paciente}`, this.pacienteActual).subscribe({
+      this.http.put(`${this.apiUrl}/pacientes/${this.pacienteActual.id_paciente}`, this.pacienteActual).subscribe({
         next: () => {
           Swal.fire('¡Actualizado!', 'Paciente actualizado exitosamente', 'success');
           this.cargarLista();
@@ -236,7 +235,7 @@ export class ListaPacientesComponent implements OnInit {
         }
       });
     } else {
-      this.http.post('http://localhost:3000/api/pacientes', this.pacienteActual).subscribe({
+      this.http.post(`${this.apiUrl}/pacientes`, this.pacienteActual).subscribe({
         next: () => {
           Swal.fire('¡Registrado!', 'Paciente registrado exitosamente', 'success');
           this.cargarLista();
@@ -261,11 +260,10 @@ export class ListaPacientesComponent implements OnInit {
       cancelButtonText: 'Cancelar'
     }).then((result) => {
       if (result.isConfirmed) {
-        this.http.patch(`http://localhost:3000/api/pacientes/${paciente.id_paciente}/desactivar`, {}).subscribe({
+        this.http.patch(`${this.apiUrl}/pacientes/${paciente.id_paciente}/desactivar`, {}).subscribe({
           next: () => {
-            // Actualizamos el estado localmente de inmediato para que el filtro y la vista reaccionen al instante
             paciente.estado = false;
-            this.cargarLista(); // Recargamos la lista desde el backend
+            this.cargarLista();
             Swal.fire('¡Desactivado!', 'El paciente ha sido dado de baja correctamente.', 'success');
           },
           error: (err) => {

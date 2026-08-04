@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth';
+import { environment } from '../../../environments/environment'; // Ajusta la ruta de los puntos si es necesario
 
 @Component({
   selector: 'app-agenda',
@@ -15,6 +16,7 @@ export class AgendaComponent implements OnInit {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+  private apiUrl = environment.apiUrl;
 
   nombreDoctor: string = 'Doctor';
   citasMedicas: any[] = [];
@@ -22,17 +24,15 @@ export class AgendaComponent implements OnInit {
   
   citaSeleccionada: any = null;
   citaParaCancelar: any = null;
-  citaParaModificar: any = null; // <--- Añadido para recepcionista
+  citaParaModificar: any = null;
 
   filtroEstadoModal: string = '';
   citasModalFiltradas: any[] = [];
 
-  // Control de roles y filtros globales
   rolUsuario: string = '';
   medicos: any[] = [];
   idMedicoFiltro: string = '';
 
-  // Fecha seleccionada actualmente en el mini calendario (Formato YYYY-MM-DD)
   fechaSeleccionada: string = '';
 
   mesActualTexto: string = '';
@@ -42,7 +42,6 @@ export class AgendaComponent implements OnInit {
   mensajeAlerta: string = '';
 
   ngOnInit() {
-    // Detectamos el rol del usuario conectado usando tu AuthService
     const usuarioActual = this.authService.getUsuarioActual();
     this.rolUsuario = usuarioActual?.rol_usuario || usuarioActual?.rol || 'Medico';
 
@@ -50,16 +49,15 @@ export class AgendaComponent implements OnInit {
       this.nombreDoctor = 'Recepcionista';
       this.cargarDatosRecepcionista();
       this.cargarMedicos();
-      this.cargarTodasLasCitas(); // <--- Carga directa sin pasar por ID de médico
+      this.cargarTodasLasCitas();
     } else {
       this.cargarDatosDoctor();
-      this.cargarCitas(); // <--- Carga específica para médicos
+      this.cargarCitas();
     }
     
     this.generarMiniCalendario();
   }
 
-  // Método para actualizar las citas del modal según el estado seleccionado (ej: Pendiente, Finalizada, etc.)
   filtrarCitasModal() {
     if (!this.filtroEstadoModal) {
       this.citasModalFiltradas = this.citasMedicas;
@@ -71,7 +69,6 @@ export class AgendaComponent implements OnInit {
     this.cdr.detectChanges();
   }
 
-  // Prepara los datos al abrir el modal de todas las citas
   abrirModalTodasLasCitas() {
     this.filtroEstadoModal = '';
     this.citasModalFiltradas = this.citasMedicas;
@@ -85,7 +82,7 @@ export class AgendaComponent implements OnInit {
       return;
     }
 
-    this.http.get<any>(`http://localhost:3000/api/recepcionista/perfil/${idUsuario}`).subscribe({
+    this.http.get<any>(`${this.apiUrl}/recepcionista/perfil/${idUsuario}`).subscribe({
       next: (data) => {
         if (data && data.nombres) {
           this.nombreDoctor = `${data.nombres} ${data.apellidos}`;
@@ -101,11 +98,11 @@ export class AgendaComponent implements OnInit {
     });
   }
 
-cargarDatosDoctor() {
+  cargarDatosDoctor() {
     const idUsuario = this.authService.getIdUsuario();
     if (!idUsuario) return;
 
-    this.http.get<any>(`http://localhost:3000/api/medico/perfil/${idUsuario}`).subscribe({
+    this.http.get<any>(`${this.apiUrl}/medico/perfil/${idUsuario}`).subscribe({
       next: (data) => {
         if (data && data.nombres) {
           this.nombreDoctor = `${data.nombres} ${data.apellidos}`;
@@ -119,7 +116,7 @@ cargarDatosDoctor() {
   }
 
   cargarMedicos() {
-    this.http.get<any[]>('http://localhost:3000/api/medicos').subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/medicos`).subscribe({
       next: (data) => {
         this.medicos = data;
         this.cdr.detectChanges();
@@ -132,7 +129,7 @@ cargarDatosDoctor() {
     const idUsuario = this.authService.getIdUsuario();
     if (!idUsuario) return;
 
-    this.http.get<any[]>(`http://localhost:3000/api/medico/citas/${idUsuario}`).subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/medico/citas/${idUsuario}`).subscribe({
       next: (data) => {
         this.procesarCitasCargadas(data);
       },
@@ -142,9 +139,8 @@ cargarDatosDoctor() {
     });
   }
 
-  // Cargar todas las citas si es recepcionista
   cargarTodasLasCitas() {
-    this.http.get<any[]>('http://localhost:3000/api/citas').subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/citas`).subscribe({
       next: (data) => {
         this.procesarCitasCargadas(data);
       },
@@ -160,7 +156,6 @@ cargarDatosDoctor() {
     this.cdr.detectChanges();
   }
 
-  // Filtrar citas por médico seleccionado (Rol Recepcionista)
   filtrarPorMedico() {
     if (!this.idMedicoFiltro) {
       this.citasDeHoyFiltradas = this.citasMedicas.filter(c => c.fecha?.startsWith(this.fechaSeleccionada));
@@ -244,7 +239,7 @@ cargarDatosDoctor() {
 
   guardarModificacionCita() {
     if (!this.citaParaModificar) return;
-    this.http.put(`http://localhost:3000/api/citas/${this.citaParaModificar.id || this.citaParaModificar.id_cita}`, this.citaParaModificar).subscribe({
+    this.http.put(`${this.apiUrl}/citas/${this.citaParaModificar.id || this.citaParaModificar.id_cita}`, this.citaParaModificar).subscribe({
       next: () => {
         alert('Cita modificada exitosamente');
         if (this.rolUsuario === 'Recepcionista') {
@@ -263,7 +258,7 @@ cargarDatosDoctor() {
   }
 
   marcarAtendido(cita: any) {
-    this.http.patch(`http://localhost:3000/api/citas/${cita.id || cita.id_cita}/atender`, {}).subscribe({
+    this.http.patch(`${this.apiUrl}/citas/${cita.id || cita.id_cita}/atender`, {}).subscribe({
       next: () => {
         cita.estado = 'Finalizada';
         this.filtrarCitasPorFecha(this.fechaSeleccionada);
@@ -285,7 +280,7 @@ cargarDatosDoctor() {
   confirmarCancelacion() {
     if (!this.citaParaCancelar) return;
 
-    this.http.patch(`http://localhost:3000/api/citas/${this.citaParaCancelar.id || this.citaParaCancelar.id_cita}/cancelar`, {}).subscribe({
+    this.http.patch(`${this.apiUrl}/citas/${this.citaParaCancelar.id || this.citaParaCancelar.id_cita}/cancelar`, {}).subscribe({
       next: () => {
         if (this.rolUsuario === 'Recepcionista') {
           this.cargarTodasLasCitas();

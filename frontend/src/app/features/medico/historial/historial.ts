@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth';
+import { environment } from '../../../environments/environment'; // Ajusta los puntos relativos según tu estructura de carpetas
 import Swal from 'sweetalert2';
 
 @Component({
@@ -16,6 +17,7 @@ export class HistorialMedicoComponent implements OnInit {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+  private apiUrl = environment.apiUrl;
 
   historiales: any[] = [];
   
@@ -113,7 +115,7 @@ export class HistorialMedicoComponent implements OnInit {
   }
 
   cargarHistoriales() {
-    this.http.get<any[]>('http://localhost:3000/api/historiales').subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/historiales`).subscribe({
       next: (data) => {
         this.historiales = data.sort((a: any, b: any) => b.id - a.id);
         this.cdr.detectChanges();
@@ -123,7 +125,7 @@ export class HistorialMedicoComponent implements OnInit {
   }
 
   cargarEspecialidades() {
-    this.http.get<any[]>('http://localhost:3000/api/especialidades').subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/especialidades`).subscribe({
       next: (data) => {
         this.especialidades = data;
         this.cdr.detectChanges();
@@ -133,7 +135,7 @@ export class HistorialMedicoComponent implements OnInit {
   }
 
   cargarMedicos() {
-    this.http.get<any[]>('http://localhost:3000/api/medicos').subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/medicos`).subscribe({
       next: (data) => {
         this.medicos = data;
         this.medicosDisponibles = data;
@@ -144,7 +146,7 @@ export class HistorialMedicoComponent implements OnInit {
   }
 
   cargarCie10() {
-    this.http.get<any[]>('http://localhost:3000/api/diagnosticos').subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/diagnosticos`).subscribe({
       next: (data) => {
         this.cie10Disponibles = data.map(item => ({ ...item, seleccionado: false }));
         this.cdr.detectChanges();
@@ -159,7 +161,7 @@ export class HistorialMedicoComponent implements OnInit {
       return;
     }
 
-    this.http.get<any[]>(`http://localhost:3000/api/medicos/especialidad/${idEspecialidad}`).subscribe({
+    this.http.get<any[]>(`${this.apiUrl}/medicos/especialidad/${idEspecialidad}`).subscribe({
       next: (data) => {
         this.medicosDisponibles = data;
         this.cdr.detectChanges();
@@ -181,7 +183,7 @@ export class HistorialMedicoComponent implements OnInit {
   buscarPacientePorCedula() {
     if (!this.nuevoHistorial.cedula_paciente) return;
     
-    this.http.get<any>(`http://localhost:3000/api/pacientes/cedula/${this.nuevoHistorial.cedula_paciente}`).subscribe({
+    this.http.get<any>(`${this.apiUrl}/pacientes/cedula/${this.nuevoHistorial.cedula_paciente}`).subscribe({
       next: (paciente) => {
         if (paciente) {
           this.nuevoHistorial.id_paciente = paciente.id_paciente;
@@ -307,7 +309,7 @@ export class HistorialMedicoComponent implements OnInit {
     };
 
     if (this.editando && this.idHistorialEditando) {
-      this.http.put(`http://localhost:3000/api/historial/${this.idHistorialEditando}`, payload).subscribe({
+      this.http.put(`${this.apiUrl}/historial/${this.idHistorialEditando}`, payload).subscribe({
         next: () => {
           Swal.fire('¡Actualizado!', 'Historial clínico actualizado exitosamente', 'success');
           this.cargarHistoriales();
@@ -319,7 +321,7 @@ export class HistorialMedicoComponent implements OnInit {
         }
       });
     } else {
-      this.http.post('http://localhost:3000/api/historial', payload).subscribe({
+      this.http.post(`${this.apiUrl}/historial`, payload).subscribe({
         next: () => {
           Swal.fire('¡Guardado!', 'Historial clínico guardado exitosamente', 'success');
           this.cargarHistoriales();
@@ -351,7 +353,7 @@ export class HistorialMedicoComponent implements OnInit {
       cancelButtonText: 'Cancelar'
     }).then((result) => {
       if (result.isConfirmed) {
-        this.http.delete(`http://localhost:3000/api/historiales/${this.historialParaEliminar.id}`).subscribe({
+        this.http.delete(`${this.apiUrl}/historiales/${this.historialParaEliminar.id}`).subscribe({
           next: () => {
             this.cargarHistoriales();
             this.historialParaEliminar = null;

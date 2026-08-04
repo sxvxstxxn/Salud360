@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth';
+import { environment } from '../../../environments/environment'; // Ajusta los puntos relativos según la ubicación de tu carpeta de componentes
 
 @Component({
   selector: 'app-navbar',
@@ -15,6 +16,7 @@ export class Navbar implements OnInit {
   private authService = inject(AuthService);
   private http = inject(HttpClient);
   private cdr = inject(ChangeDetectorRef);
+  private apiUrl = environment.apiUrl;
   
   nombreUsuario: string = 'Usuario';
   rolUsuario: string = '';
@@ -30,13 +32,13 @@ export class Navbar implements OnInit {
       } else if (this.rolUsuario === 'Medico') {
         this.cargarPerfilMedico(usuario.id_usuario);
       } else if (this.rolUsuario === 'Recepcionista') {
-        this.cargarPerfilRecepcionista(usuario.id_usuario); // <--- Llamamos a la función de carga para recepcionista
+        this.cargarPerfilRecepcionista(usuario.id_usuario);
       }
     }
   }
 
   cargarPerfilMedico(idUsuario: number) {
-    this.http.get<any>(`http://localhost:3000/api/medico/perfil/${idUsuario}`).subscribe({
+    this.http.get<any>(`${this.apiUrl}/medico/perfil/${idUsuario}`).subscribe({
       next: (data) => {
         if (data && data.nombres) {
           this.nombreUsuario = `Dr/a. ${data.nombres} ${data.apellidos}`;
@@ -51,9 +53,8 @@ export class Navbar implements OnInit {
     });
   }
 
-  // Nueva función para cargar el perfil del recepcionista en el Navbar
   cargarPerfilRecepcionista(idUsuario: number) {
-    this.http.get<any>(`http://localhost:3000/api/recepcionista/perfil/${idUsuario}`).subscribe({
+    this.http.get<any>(`${this.apiUrl}/recepcionista/perfil/${idUsuario}`).subscribe({
       next: (data) => {
         if (data && data.nombres) {
           this.nombreUsuario = `${data.nombres} ${data.apellidos}`;
