@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment'; // 👈 Asegúrate de ajustar los puntos según la ruta exacta de tu archivo
 
 export interface Recepcionista {
   id?: number; 
@@ -10,9 +11,9 @@ export interface Recepcionista {
   telefono: string;
   correo: string; 
   correo_electronico?: string; 
-  contrasena?: string; // <-- Propiedad agregada para el registro
-  estado?: boolean; // <-- Agrégalo aquí
-  sexo?: string; // <-- Propiedad agregada para el registro
+  contrasena?: string; 
+  estado?: boolean; 
+  sexo?: string; 
 }
 
 @Injectable({
@@ -20,7 +21,7 @@ export interface Recepcionista {
 })
 export class RecepcionistaService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:3000/api/recepcionistas';
+  private apiUrl = `${environment.apiUrl}/recepcionistas`; // 👈 Usamos la URL dinámica
 
   getRecepcionistas(): Observable<Recepcionista[]> {
     return this.http.get<Recepcionista[]>(this.apiUrl);

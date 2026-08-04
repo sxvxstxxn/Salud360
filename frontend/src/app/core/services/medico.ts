@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment'; // 👈 Asegúrate de ajustar los puntos según la ruta donde esté tu archivo
 
 export interface Medico {
   id_medico?: number;
@@ -13,7 +14,7 @@ export interface Medico {
   numero_licencia: string;
   id_especialidad?: number;
   especialidades?: string;
-  estado?: boolean; // <-- Agrégalo aquí
+  estado?: boolean;
 }
 
 @Injectable({
@@ -21,7 +22,7 @@ export interface Medico {
 })
 export class MedicoService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:3000/api/medicos';
+  private apiUrl = `${environment.apiUrl}/medicos`; // 👈 Usamos la URL dinámica
 
   getMedicos(): Observable<Medico[]> {
     return this.http.get<Medico[]>(this.apiUrl);
@@ -39,8 +40,7 @@ export class MedicoService {
     return this.http.patch(`${this.apiUrl}/${id}/desactivar`, {});
   }
 
-
-// Obtener los horarios de un médico
+  // Obtener los horarios de un médico
   getHorarios(idMedico: number) {
     return this.http.get<any[]>(`${this.apiUrl}/${idMedico}/horarios`);
   }
@@ -49,5 +49,4 @@ export class MedicoService {
   guardarHorarios(idMedico: number, horarios: any[]) {
     return this.http.post(`${this.apiUrl}/${idMedico}/horarios`, { horarios });
   }
-
 }

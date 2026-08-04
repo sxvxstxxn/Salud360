@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment'; // 👈 Asegúrate de ajustar los puntos de la ruta según dónde tengas guardado este servicio
 
 // Es una buena práctica definir las interfaces en el mismo archivo o en una carpeta models
 export interface Especialidad {
@@ -15,7 +16,7 @@ export interface Especialidad {
 })
 export class EspecialidadService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:3000/api/especialidades';
+  private apiUrl = `${environment.apiUrl}/especialidades`; // 👈 Usamos la URL dinámica
 
   getEspecialidades(): Observable<Especialidad[]> {
     return this.http.get<Especialidad[]>(this.apiUrl);
