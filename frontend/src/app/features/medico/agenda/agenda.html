@@ -1,0 +1,291 @@
+<div class="container-fluid animate__animated animate__fadeIn p-4">
+
+    <!-- ALERTA DE CITA FINALIZADA -->
+    @if (mostrarAlertaFinalizada) {
+    <div class="alert alert-success alert-dismissible fade show shadow-sm rounded-4 mb-4 d-flex align-items-center" role="alert">
+        <i class="bi bi-check-circle-fill fs-5 me-2"></i>
+        <div>
+            <strong>¡Éxito!</strong> {{ mensajeAlerta }}
+        </div>
+        <button type="button" class="btn-close ms-auto shadow-none" (click)="mostrarAlertaFinalizada = false"></button>
+    </div>
+    }
+
+    <!-- ENCABEZADO Y FILTRO DE MÉDICO (SOLO PARA RECEPCIONISTA) -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Bienvenido, {{ nombreDoctor }}</h3>
+            <p class="text-muted small mb-0">
+                {{ rolUsuario === 'Recepcionista' ? 'Verifica todas las citas asignadas en la clínica' : 'Verifica tus citas agendadas' }}
+            </p>
+        </div>
+
+        <!-- Selector global de médico visible SOLO si es Recepcionista -->
+        @if (rolUsuario === 'Recepcionista') {
+        <div class="d-flex align-items-center gap-2 bg-white p-2 rounded-4 shadow-sm border-0">
+            <span class="text-muted small fw-bold ps-2">Filtrar médico:</span>
+            <select class="form-select form-select-sm bg-light border-0 fw-semibold" [(ngModel)]="idMedicoFiltro" (ngModelChange)="filtrarPorMedico()" style="min-width: 200px;">
+                <option value="">Todos los médicos</option>
+                @for (med of medicos; track med.id_medico) {
+                <option [value]="med.id_medico">Dr. {{ med.nombres }} {{ med.apellidos }}</option>
+                }
+            </select>
+            <!-- Botón Ver todas las citas -->
+            <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTodasLasCitas" (click)="abrirModalTodasLasCitas()">
+        Ver todas las citas
+    </button>
+        </div>
+        }
+    </div>
+
+    <!-- SECCIÓN DE 3 COLUMNAS -->
+    <div class="row g-4 align-items-start">
+
+        <!-- COLUMNA 1: Mini Calendario Mensual Interactivo -->
+        <div class="col-12 col-md-4 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="fw-bold text-dark small">{{ mesActualTexto }}</span>
+                    <div class="text-muted small" style="cursor: pointer;">‹ ›</div>
+                </div>
+
+                <div class="row text-center text-muted fw-bold mb-2" style="font-size: 0.75rem;">
+                    <div class="col">Do</div>
+                    <div class="col">Lu</div>
+                    <div class="col">Ma</div>
+                    <div class="col">Mi</div>
+                    <div class="col">Ju</div>
+                    <div class="col">Vi</div>
+                    <div class="col">Sa</div>
+                </div>
+
+                <div class="row text-center g-1" style="font-size: 0.85rem;">
+                    @for (d of diasMes; track $index) {
+                    <div class="col p-1">
+                        <div class="py-1 rounded-circle" [ngClass]="{
+                            'bg-success text-white fw-bold': d.fechaStr === fechaSeleccionada,
+                            'border border-success text-success fw-bold': d.esHoy && d.fechaStr !== fechaSeleccionada,
+                            'text-dark': d.fechaStr !== fechaSeleccionada && d.numero !== null,
+                            'text-muted': d.numero === null
+                        }" style="width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; margin: auto; cursor: pointer;" (click)="seleccionarFecha(d.fechaStr)">
+                            {{ d.numero || '' }}
+                        </div>
+                    </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMNA 2: Citas de la fecha seleccionada -->
+        <div class="col-12 col-md-4 col-lg-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                <h5 class="fw-bold text-dark mb-3 fs-6">Citas del día</h5>
+                <div class="d-flex flex-column gap-2" style="max-height: 350px; overflow-y: auto;">
+                    @for (cita of citasDeHoyFiltradas; track (cita.id || cita.id_cita)) {
+                    <div class="p-3 rounded-3 text-center fw-semibold shadow-sm transition-all" [ngClass]="{
+                        'bg-success text-white': cita === citaSeleccionada,
+                        'bg-light text-dark': cita !== citaSeleccionada
+                    }" style="cursor: pointer; font-size: 0.9rem;" (click)="seleccionarCita(cita)">
+                        <div class="small fw-bold">{{ cita.hora_inicio }} - {{ cita.hora_fin }}</div>
+                        @if (rolUsuario === 'Recepcionista') {
+                        <div class="text-truncate" style="font-size: 0.75rem; opacity: 0.85;">Dr. {{ cita.medico }}</div>
+                        }
+                    </div>
+                    } @empty {
+                    <div class="text-center text-muted py-3 small">
+                        No hay citas para esta fecha.
+                    </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMNA 3: Detalle de la Cita Seleccionada -->
+        <div class="col-12 col-md-4 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                @if (citaSeleccionada) {
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="rounded-circle bg-success-subtle text-success fw-bold d-flex align-items-center justify-content-center" style="width: 45px; height: 45px; font-size: 1rem;">
+                        {{ citaSeleccionada.paciente.substring(0, 2).toUpperCase() }}
+                    </div>
+                    <div>
+                        <h6 class="fw-bold text-dark mb-1">{{ citaSeleccionada.paciente }}</h6>
+                        <span class="badge px-3 py-1 rounded-pill" [ngClass]="{
+                            'bg-warning-subtle text-warning': citaSeleccionada.estado === 'Agendada',
+                            'bg-secondary-subtle text-secondary': citaSeleccionada.estado === 'Finalizada',
+                            'bg-danger-subtle text-danger': citaSeleccionada.estado === 'Cancelada'
+                        }" style="font-size: 0.75rem;">
+                            {{ citaSeleccionada.estado }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <span class="text-muted small d-block mb-1">Especialidad / Médico</span>
+                    <h6 class="fw-bold text-dark mb-1">{{ citaSeleccionada.especialidad || 'Medicina General' }}</h6>
+                    @if (rolUsuario === 'Recepcionista') {
+                    <p class="text-secondary small mb-3">Atiende: Dr. {{ citaSeleccionada.medico }}</p>
+                    }
+
+                    <div class="row g-2 mt-2">
+                        <div class="col-6">
+                            <div class="p-2 bg-light rounded-3 text-center text-muted small border">
+                                {{ citaSeleccionada.fecha | date:'dd/MM/yyyy' }}
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-2 bg-light rounded-3 text-center text-muted small border">
+                                {{ citaSeleccionada.hora_inicio }} - {{ citaSeleccionada.hora_fin }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción según el Rol -->
+                @if (rolUsuario === 'Medico') {
+                <div class="d-flex gap-3">
+                    <button class="btn btn-success flex-grow-1 fw-bold py-2 rounded-3" [disabled]="citaSeleccionada.estado !== 'Agendada'" (click)="marcarAtendido(citaSeleccionada)">
+                        Atendido
+                    </button>
+                    <button class="btn btn-danger-subtle text-danger flex-grow-1 fw-bold py-2 rounded-3 bg-opacity-10 border-0" [disabled]="citaSeleccionada.estado !== 'Agendada'" data-bs-toggle="modal" data-bs-target="#modalCancelarCita" (click)="prepararCancelacion(citaSeleccionada)">
+                        Cancelar
+                    </button>
+                </div>
+                } @if (rolUsuario === 'Recepcionista') {
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary flex-grow-1 fw-bold py-2 rounded-3 shadow-sm" [disabled]="citaSeleccionada.estado !== 'Agendada'" data-bs-toggle="modal" data-bs-target="#modalModificarCita" (click)="prepararModificacion(citaSeleccionada)">
+                        Modificar Cita
+                    </button>
+                    <button class="btn btn-danger flex-grow-1 fw-bold py-2 rounded-3 shadow-sm" [disabled]="citaSeleccionada.estado !== 'Agendada'" data-bs-toggle="modal" data-bs-target="#modalCancelarCita" (click)="prepararCancelacion(citaSeleccionada)">
+                        Cancelar Cita
+                    </button>
+                </div>
+                } } @else {
+                <div class="text-center py-5 text-muted">
+                    Selecciona una cita o fecha para ver los detalles.
+                </div>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL: ¿Cancelar cita programada?                -->
+<!-- ================================================= -->
+<div class="modal fade" id="modalCancelarCita" tabindex="-1" aria-labelledby="modalCancelarCitaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-3">
+            <div class="text-center py-3">
+                <div class="text-warning display-4 mb-2">⚠️</div>
+                <h5 class="fw-bold text-dark mb-2" id="modalCancelarCitaLabel">¿Cancelar cita programada?</h5>
+                <p class="text-muted small px-4 mb-4">
+                    Está a punto de cancelar la cita, lo que liberará el espacio horario. ¿Está seguro?
+                </p>
+                <div class="d-flex justify-content-center gap-3">
+                    <button type="button" class="btn btn-danger px-4 py-2 rounded-3 fw-bold" data-bs-dismiss="modal" (click)="confirmarCancelacion()">
+                        Sí, cancelar
+                    </button>
+                    <button type="button" class="btn btn-light px-4 py-2 rounded-3 text-secondary fw-bold" data-bs-dismiss="modal">
+                        No
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL: Modificar Cita (Solo Recepcionista)        -->
+<!-- ================================================= -->
+<div class="modal fade" id="modalModificarCita" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-3">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold text-dark">Modificar Cita Médica</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" *ngIf="citaParaModificar">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary">Fecha de la cita</label>
+                    <input type="date" class="form-control bg-light border-0" [(ngModel)]="citaParaModificar.fecha" />
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-bold text-secondary">Hora inicio</label>
+                        <input type="time" class="form-control bg-light border-0" [(ngModel)]="citaParaModificar.hora_inicio" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold text-secondary">Hora fin</label>
+                        <input type="time" class="form-control bg-light border-0" [(ngModel)]="citaParaModificar.hora_fin" />
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end gap-2 pt-2">
+                    <button type="button" class="btn btn-light px-4 py-2 rounded-3 text-secondary fw-semibold" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal" (click)="guardarModificacionCita()">Guardar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL: Citas Medicas (Tabla general con filtro)   -->
+<!-- ================================================= -->
+<div class="modal fade" id="modalTodasLasCitas" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold text-dark m-0">Citas Medicas</h4>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- Filtro por Estado -->
+            <div class="mb-4">
+                <label class="form-label text-muted small fw-bold">Estado</label>
+                <select class="form-select bg-light border-0" [(ngModel)]="filtroEstadoModal" (ngModelChange)="filtrarCitasModal()">
+                    <option value="">Todos los estados</option>
+                    <option value="Agendada">Agendada / Pendiente</option>
+                    <option value="Finalizada">Finalizada</option>
+                    <option value="Cancelada">Cancelada</option>
+                </select>
+            </div>
+
+            <!-- Tabla de Citas -->
+            <div class="table-responsive mb-4" style="max-height: 350px; overflow-y: auto;">
+                <table class="table align-middle">
+                    <thead>
+                        <tr class="text-muted small">
+                            <th>Médico</th>
+                            <th>Paciente</th>
+                            <th>Fecha</th>
+                            <th>Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (c of citasModalFiltradas; track (c.id || c.id_cita)) {
+                        <tr>
+                            <td class="fw-semibold">Dr. {{ c.medico }}</td>
+                            <td>{{ c.paciente }}</td>
+                            <td>{{ c.fecha | date:'dd/MM/yyyy' }}</td>
+                            <td>{{ c.hora_inicio }} - {{ c.hora_fin }}</td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">No se encontraron citas.</td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Botón Cerrar -->
+            <div class="text-center">
+                <button type="button" class="btn btn-success px-5 py-2 rounded-3 fw-bold shadow-sm" data-bs-dismiss="modal">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

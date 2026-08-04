@@ -1,0 +1,18 @@
+# Dependencias (nunca se suben, se descargan con npm install)
+node_modules/
+
+# Archivos de entorno y credenciales (¡Muy importante para la base de datos!)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Carpetas de compilación de Angular y Node
+dist/
+build/
+.angular/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db

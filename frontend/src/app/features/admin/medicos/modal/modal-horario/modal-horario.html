@@ -1,0 +1,68 @@
+<!-- src/app/core/features/admin/medicos/components/modal-horario/modal-horario.html -->
+<div class="modal fade" id="modalHorario" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+
+            <div class="modal-header bg-light border-bottom-0 pt-4 pb-3 px-4">
+                <div>
+                    <h5 class="modal-title fw-bold text-dark mb-1">Configurar Horarios</h5>
+                    <p class="text-muted mb-0 small">
+                        Dr/a. {{ medico?.nombres }} {{ medico?.apellidos }}
+                    </p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body px-4 pb-4">
+                <label class="form-label fw-bold text-secondary small">Día de atención</label>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    @for (dia of diasSemana; track dia.id) {
+                    <button type="button" class="btn rounded-3 fw-bold shadow-sm" [ngClass]="diaSeleccionado === dia.id ? 'btn-success' : 'btn-light text-muted'" (click)="cambiarDia(dia.id)">
+              <div class="small">{{ dia.nombre }}</div>
+              <div class="fs-5">{{ dia.id }}</div>
+            </button> }
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <label class="form-label fw-bold text-secondary small mb-0">
+            Bloques en {{ diasSemana[diaSeleccionado - 1].nombre }}
+          </label>
+                    <button type="button" class="btn btn-sm btn-outline-success fw-bold rounded-pill" (click)="agregarBloque()">
+            <i class="bi bi-plus"></i> Añadir Bloque
+          </button>
+                </div>
+
+                @if (horariosPorDia[diaSeleccionado]?.length === 0) {
+                <div class="alert alert-light text-muted border text-center rounded-3">
+                    No hay horarios configurados para este día.
+                </div>
+                }
+
+                <div class="row g-3">
+                    @for (bloque of horariosPorDia[diaSeleccionado]; track $index; let i = $index) {
+                    <div class="col-md-6">
+                        <div class="input-group input-group-sm shadow-sm rounded-3">
+                            <input type="time" class="form-control bg-light" [(ngModel)]="bloque.hora_inicio">
+                            <span class="input-group-text bg-white text-muted">-</span>
+                            <input type="time" class="form-control bg-light" [(ngModel)]="bloque.hora_fin">
+                            <button class="btn btn-light text-danger" type="button" (click)="eliminarBloque(i)">
+                                <img src="https://img.icons8.com/?size=100&id=FqXXiSW8IUD4&format=png&color=FF0000"
+                                         alt="Eliminar"
+                                         width="16"
+                                         height="16" />
+                  <i class="bi bi-trash"></i>
+                </button>
+                        </div>
+                    </div>
+                    }
+                </div>
+            </div>
+
+            <div class="modal-footer border-top-0 px-4 pb-4">
+                <button type="button" #closeBtn class="btn btn-light fw-bold text-muted px-4" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success fw-bold px-4 shadow-sm" (click)="guardarConfiguracionHorario()">Finalizar</button>
+            </div>
+
+        </div>
+    </div>
+</div>

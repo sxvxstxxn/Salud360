@@ -1,0 +1,185 @@
+<div class="container-fluid animate__animated animate__fadeIn">
+    <!-- ENCABEZADO -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Médicos</h3>
+            <p class="text-muted mb-0 small">Gestión del personal médico del sistema</p>
+        </div>
+        <!-- Botón Agregar Médico (Actualizado para usar el modal) -->
+        <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalFormMedico" (click)="abrirModalNuevo()">
+            <i class="bi bi-plus-lg me-1"></i> Agregar médico
+        </button>
+    </div>
+
+    <!-- TARJETA CON FILTROS SUPERIORES -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+            <div class="row g-3 align-items-center">
+                <!-- Buscador -->
+                <div class="col-md-4">
+                    <label class="form-label text-muted small fw-bold mb-1">Buscar</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" class="form-control bg-light border-start-0 ps-0" placeholder="Escriba el nombre" [(ngModel)]="filtroTexto" (ngModelChange)="resetearPaginacion()" />
+                    </div>
+                </div>
+
+                <!-- Filtro Estado -->
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Estado</label>
+                    <select class="form-select bg-light text-secondary" [(ngModel)]="filtroEstado" (ngModelChange)="resetearPaginacion()">
+                        <option value="todos">Todos</option>
+                        <option value="activo">Activo</option>
+                        <option value="inactivo">Inactivo</option>
+                    </select>
+                </div>
+
+                <!-- Filtro Mostrar Registros -->
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Mostrar</label>
+                    <select class="form-select bg-light text-secondary" [(ngModel)]="limiteRegistros" (ngModelChange)="resetearPaginacion()">
+                        <option [value]="5">5 registros</option>
+                        <option [value]="10">10 registros</option>
+                        <option [value]="20">20 registros</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLA -->
+        <div class="card-body p-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="text-muted small text-uppercase bg-light">
+                        <tr>
+                            <th class="ps-3 py-3 rounded-start" style="width: 50px;">#</th>
+                            <th class="py-3">Médico</th>
+                            <th class="py-3">Cédula</th>
+                            <th class="py-3">Correo</th>
+                            <th class="py-3">Teléfono</th>
+                            <th class="py-3">Estado</th>
+                            <th class="py-3">Especialidades</th>
+                            <th class="py-3 text-end pe-3 rounded-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="border-top-0">
+                        @for (medico of medicosPaginados; track medico.id_medico; let i = $index) {
+                        <tr>
+                            <!-- Número de orden -->
+                            <td class="ps-3 fw-bold text-secondary">{{ i + 1 }}</td>
+
+                            <!-- Nombre completo -->
+                            <td>
+                                <div class="fw-bold text-dark">{{ medico.nombres }} {{ medico.apellidos }}</div>
+                            </td>
+
+                            <!-- Cédula -->
+                            <td class="text-muted">{{ medico.cedula }}</td>
+
+                            <!-- Correo -->
+                            <td class="text-muted">{{ medico.correo_electronico }}</td>
+
+                            <!-- Teléfono -->
+                            <td class="text-muted">{{ medico.telefono }}</td>
+
+                            <!-- Estado -->
+                            <td>
+                                @if (medico.estado !== false) {
+                                <span class="badge rounded-pill px-3 py-2 bg-success-subtle text-success fw-semibold" style="font-size: 0.75rem;">Activo</span> } @else {
+                                <span class="badge rounded-pill px-3 py-2 bg-danger-subtle text-danger fw-semibold" style="font-size: 0.75rem;">Inactivo</span> }
+                            </td>
+
+                            <!-- Especialidades -->
+                            <td>
+                                <span class="badge bg-success-subtle text-success">{{ medico.especialidades }}</span>
+                            </td>
+
+                            <!-- Acciones -->
+                            <td class="text-end pe-3">
+                                <!-- Botón Editar (Actualizado para usar el modal) -->
+                                <button class="btn btn-light btn-sm rounded-circle me-1 text-primary shadow-sm" title="Editar Médico" data-bs-toggle="modal" data-bs-target="#modalFormMedico" (click)="abrirModalEdicion(medico)">
+                                    <img src="https://img.icons8.com/?size=100&id=sKp0dy2A108d&format=png&color=000000" alt="Editar" width="16" height="16" />
+                                </button>
+
+                                <!-- Botón Eliminar (Basurero) -->
+                                <button class="btn btn-light btn-sm rounded-circle me-1 text-danger shadow-sm" title="Eliminar" (click)="eliminarMedico(medico.id_medico!)">
+                                    <img src="https://img.icons8.com/?size=100&id=FqXXiSW8IUD4&format=png&color=000000" alt="Eliminar" width="16" height="16" />
+                                </button>
+
+                                <!-- Botón Configurar Horario -->
+                                <button class="btn btn-light btn-sm rounded-circle text-info shadow-sm" title="Configurar Horario" data-bs-toggle="modal" data-bs-target="#modalHorario" (click)="abrirModalHorario(medico)">
+                                    <img src="https://img.icons8.com/?size=100&id=h4gbiurTajWV&format=png&color=000000" alt="Horario" width="16" height="16" />
+                                </button>
+                            </td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                No se encontraron médicos coincidentes.
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+
+
+
+        </div>
+        <!-- Cierre del table-responsive que ya tienes -->
+
+        <!-- ========================================== -->
+        <!-- PAGINACIÓN (Basada en tu diseño visual)    -->
+        <!-- ========================================== -->
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+            <div class="text-muted small">
+                Mostrando {{ medicosPaginados.length }} de {{ medicosFiltrados.length }} registros
+            </div>
+
+            <nav>
+                <ul class="pagination pagination-sm mb-0 gap-1">
+                    <!-- Botón Anterior -->
+                    <li class="page-item" [class.disabled]="paginaActual === 1">
+                        <a class="page-link border-0 text-muted rounded-3 px-2 text-center" style="background-color: #f8f9fa; min-width: 32px; cursor: pointer;" (click)="cambiarPagina(paginaActual - 1)">
+                                ‹
+                            </a>
+                    </li>
+
+                    <!-- Números de Página -->
+                    @for (pag of arregloPaginas; track pag) {
+                    <li class="page-item">
+                        <a class="page-link border-0 fw-bold rounded-3 text-center" style="min-width: 32px; cursor: pointer;" [ngClass]="paginaActual === pag ? 'bg-success text-white' : 'text-muted'" [style.background-color]="paginaActual !== pag ? '#f8f9fa' : ''" (click)="cambiarPagina(pag)">
+                                {{ pag }}
+                            </a>
+                    </li>
+                    }
+
+                    <!-- Botón Siguiente -->
+                    <li class="page-item" [class.disabled]="paginaActual === totalPaginas || totalPaginas === 0">
+                        <a class="page-link border-0 text-muted rounded-3 px-2 text-center" style="background-color: #f8f9fa; min-width: 32px; cursor: pointer;" (click)="cambiarPagina(paginaActual + 1)">
+                                ›
+                            </a>
+                    </li>
+                </ul>
+            </nav>
+
+
+        </div>
+        <!-- Cierre del card-body -->
+    </div>
+    <!-- Cierre del card -->
+</div>
+<!-- Cierre del container-fluid -->
+
+<!-- ========================================== -->
+<!-- COMPONENTES MODALES HIJOS                  -->
+<!-- ========================================== -->
+
+<!-- Modal de Formulario (Crear/Editar) -->
+<app-modal-form-medico [especialidades]="especialidades" (medicoGuardado)="cargarMedicos()"></app-modal-form-medico>
+
+<!-- Modal de Configuración de Horario -->
+<app-modal-horario [medico]="medicoParaHorario"></app-modal-horario>

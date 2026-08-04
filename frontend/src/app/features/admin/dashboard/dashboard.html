@@ -1,0 +1,72 @@
+<div class="container-fluid animate__animated animate__fadeIn">
+
+    <!-- BANNER DE BIENVENIDA -->
+    <div class="bg-success text-white rounded-4 p-4 mb-4 d-flex justify-content-between align-items-center shadow-sm">
+        <div>
+            <h3 class="fw-bold mb-1">Bienvenido</h3>
+            <p class="mb-0" style="opacity: 0.9;">Panel Administrativo Salud360</p>
+        </div>
+        <div class="d-none d-md-block">
+            <i class="bi bi-heart-pulse text-white opacity-50" style="font-size: 3rem;"></i>
+        </div>
+    </div>
+
+    <!-- TARJETAS DE ESTADÍSTICAS -->
+    <div class="row g-4 mb-4">
+        <!-- Tarjeta 1 -->
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted fw-bold mb-1 fs-6">Pacientes</p>
+                    <h2 class="fw-bolder text-dark mb-0 display-5">{{ estadisticas.pacientesAtendidos }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarjeta 2 -->
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted fw-bold mb-1 fs-6">Citas de Hoy</p>
+                    <h2 class="fw-bolder text-dark mb-0 display-5">{{ estadisticas.citasHoy }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarjeta 3 -->
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted fw-bold mb-1 fs-6">Especialidades</p>
+                    <h2 class="fw-bolder text-dark mb-0 display-5">{{ estadisticas.especialidades }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIVIDAD RECIENTE -->
+    <div class="row">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-dark mb-4">Actividad Reciente</h5>
+
+                    <ul class="list-group list-group-flush">
+                        @for (actividad of actividadReciente; track actividad.descripcion) {
+                        <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center border-bottom">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-light text-success rounded-circle p-2 me-3">
+                                    <i class="bi bi-clock-history"></i>
+                                </div>
+                                <span class="text-dark">{{ actividad.descripcion }}</span>
+                            </div>
+                            <span class="text-muted small">{{ actividad.tiempo }}</span>
+                        </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>

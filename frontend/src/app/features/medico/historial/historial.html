@@ -1,0 +1,322 @@
+<div class="container-fluid animate__animated animate__fadeIn p-4">
+
+    <!-- ENCABEZADO -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Historial Médico</h3>
+            <p class="text-muted small mb-0">Gestiona los historiales clínicos</p>
+        </div>
+        <!-- Botón para abrir el modal reseteando el formulario para una NUEVA historia -->
+        <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalHistoriaClinica" (click)="resetearFormulario()">
+            + Nueva Historia Clínica
+        </button>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-6">
+                    <label class="form-label text-muted small fw-bold mb-1">Buscar</label>
+                    <input type="text" class="form-control bg-light border-0 shadow-none" placeholder="Escriba el nombre" [(ngModel)]="filtroTexto" (ngModelChange)="resetearPaginacion()" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Estado</label>
+                    <select class="form-select bg-light border-0 shadow-none" [(ngModel)]="filtroEstado" (ngModelChange)="resetearPaginacion()">
+                        <option value="todos">Todos</option>
+                        <option value="activo">Activo</option>
+                        <option value="inactivo">Inactivo</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-muted small fw-bold mb-1">Mostrar</label>
+                    <select class="form-select bg-light border-0 shadow-none" [(ngModel)]="limiteRegistros" (ngModelChange)="resetearPaginacion()">
+                        <option [value]="5">5 registros</option>
+                        <option [value]="10">10 registros</option>
+                        <option [value]="20">20 registros</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="text-muted small text-uppercase bg-light">
+                        <tr>
+                            <th class="ps-3 py-3">#</th>
+                            <th class="py-3">Paciente</th>
+                            <th class="py-3">Medico</th>
+                            <th class="py-3">Especialidad</th>
+                            <th class="py-3">Tipo Sangre</th>
+                            <th class="py-3">IMC</th>
+                            <th class="py-3">Diagnosticos</th>
+                            <th class="py-3 text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Bucle actualizado con paginación -->
+                        @for (h of historialesPaginados; track h.id; let i = $index) {
+                        <tr>
+                            <td class="ps-3 fw-bold text-secondary">{{ (paginaActual - 1) * limiteRegistros + i + 1 }}</td>
+                            <td class="fw-bold text-dark">{{ h.paciente }}</td>
+                            <td class="text-muted">{{ h.medico }}</td>
+                            <td class="text-muted">{{ h.especialidad }}</td>
+                            <td>
+                                <span class="badge bg-success-subtle text-success fw-bold px-2 py-1">{{ h.tipo_sangre }}</span>
+                            </td>
+                            <td class="text-muted">{{ h.imc || 'N/A' }}</td>
+                            <td>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    @for (diag of h.diagnosticos; track diag) {
+                                    <span class="badge bg-light text-success border border-success-subtle">{{ diag }}</span> }
+                                </div>
+                            </td>
+                            <td class="text-end pe-3">
+                                <!-- Botón de Edición (Lápiz) que carga los datos para modificar -->
+                                <button class="btn btn-light btn-sm rounded-circle me-1 text-primary shadow-sm" title="Editar" data-bs-toggle="modal" data-bs-target="#modalHistoriaClinica" (click)="prepararEdicion(h)">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-light btn-sm rounded-circle text-danger shadow-sm" title="Eliminar" data-bs-toggle="modal" data-bs-target="#modalEliminarHistorial" (click)="prepararEliminacion(h)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">
+                                No se encontraron historiales clínicos.
+                            </td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <!-- PAGINACIÓN INFERIOR -->
+                @if (totalPaginas > 1) {
+                <div class="d-flex justify-content-between align-items-center pt-4 px-2">
+                    <span class="text-muted small">
+                        Mostrando página <strong>{{ paginaActual }}</strong> de <strong>{{ totalPaginas }}</strong>
+                    </span>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" [class.disabled]="paginaActual === 1">
+                                <button class="page-link" (click)="cambiarPagina(paginaActual - 1)">Anterior</button>
+                            </li>
+                            @for (pag of arregloPaginas; track pag) {
+                            <li class="page-item" [class.active]="paginaActual === pag">
+                                <button class="page-link" (click)="cambiarPagina(pag)">{{ pag }}</button>
+                            </li>
+                            }
+                            <li class="page-item" [class.disabled]="paginaActual === totalPaginas">
+                                <button class="page-link" (click)="cambiarPagina(paginaActual + 1)">Siguiente</button>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL: Nueva / Editar Historia Clínica             -->
+<!-- ================================================= -->
+<div class="modal fade" id="modalHistoriaClinica" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-3">
+            <div class="modal-header border-0 pb-0">
+                <!-- Título dinámico según esté editando o creando -->
+                <h5 class="fw-bold text-dark">{{ editando ? 'Editar Historial Médico' : 'Nueva Historia Clínica' }}</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-4">Complete los campos del historial</p>
+
+                <!-- Datos del Paciente (Con tecla Enter) -->
+                <div class="p-3 bg-light rounded-4 mb-3">
+                    <span class="text-secondary small fw-bold d-block mb-2">Datos del Paciente</span>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control border-0 bg-white shadow-none" placeholder="Ingrese cédula y presione Enter" [(ngModel)]="nuevoHistorial.cedula_paciente" (keydown)="buscarPacientePorCedulaEnter($event)" />
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" class="form-control border-0 bg-white text-muted shadow-none" [value]="nuevoHistorial.nombre_paciente" readonly placeholder="Nombre del paciente" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Datos del Médico (Especialidad y Combobox de Médicos Filtrados) -->
+                <div class="p-3 bg-light rounded-4 mb-3">
+                    <span class="text-secondary small fw-bold d-block mb-2">Datos del Medico</span>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <select class="form-select border-0 bg-white shadow-none" [(ngModel)]="nuevoHistorial.id_especialidad" name="id_especialidad" (ngModelChange)="onEspecialidadChange($event)">
+                                <option value="" disabled selected>Seleccione especialidad</option>
+                                @for (esp of especialidades; track esp.id_especialidad) {
+                                <option [value]="esp.id_especialidad">{{ esp.nombre }}</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <select class="form-select border-0 bg-white shadow-none" [(ngModel)]="nuevoHistorial.id_medico" name="id_medico">
+                                <option value="" disabled selected>Seleccione médico</option>
+                                @for (med of medicosDisponibles; track med.id_medico) {
+                                <option [value]="med.id_medico">Dr. {{ med.nombres }} {{ med.apellidos }}</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toma de Signos -->
+                <div class="p-3 bg-light rounded-4 mb-3">
+                    <span class="text-secondary small fw-bold d-block mb-2">Toma de signos</span>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control border-0 bg-white shadow-none" placeholder="Estatura (M)" [(ngModel)]="nuevoHistorial.estatura" />
+                        </div>
+                        <div class="col-md-6">
+                            <input type="text" class="form-control border-0 bg-white shadow-none" placeholder="Peso (KG)" [(ngModel)]="nuevoHistorial.peso" />
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <select class="form-select border-0 bg-white shadow-none" [(ngModel)]="nuevoHistorial.tipo_sangre">
+                                <option value="" disabled selected>Tipo de sangre</option>
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="AB+">AB+</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" class="form-control border-0 bg-white shadow-none" placeholder="Presión Arterial" [(ngModel)]="nuevoHistorial.presion_arterial" />
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" class="form-control border-0 bg-white shadow-none" placeholder="Frec. Cardiaca" [(ngModel)]="nuevoHistorial.frecuencia_cardiaca" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Textareas Clínicos -->
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Motivo de Consulta</label>
+                    <textarea class="form-control bg-light border-0 shadow-none" rows="2" [(ngModel)]="nuevoHistorial.motivo_consulta"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Antecedentes</label>
+                    <textarea class="form-control bg-light border-0 shadow-none" rows="2" [(ngModel)]="nuevoHistorial.antecedentes"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Observaciones</label>
+                    <textarea class="form-control bg-light border-0 shadow-none" rows="2" [(ngModel)]="nuevoHistorial.observaciones"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Plan de tratamiento</label>
+                    <textarea class="form-control bg-light border-0 shadow-none" rows="2" [(ngModel)]="nuevoHistorial.plan_tratamiento"></textarea>
+                </div>
+
+                <!-- Diagnósticos CIE-10 Seleccionados -->
+                <div class="p-3 bg-light rounded-4 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary small fw-bold">Diagnosticos CIE-10</span>
+                        <button type="button" class="btn btn-success btn-sm fw-bold px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalBusquedaCie10">
+                            + Agregar Diagnóstico
+                        </button>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        @for (diag of nuevoHistorial.diagnosticos; track diag.codigo; let idx = $index) {
+                        <span class="badge bg-white text-success border px-3 py-2 d-flex align-items-center gap-2 shadow-sm rounded-pill">
+                            <strong class="text-success">{{ diag.codigo }}</strong>
+                            <span class="text-dark fw-normal">{{ diag.nombre }}</span>
+                        <i class="bi bi-x text-danger ms-1 fs-5 fw-bold" style="cursor: pointer" (click)="removerDiagnostico(idx)" title="Quitar diagnóstico"></i>
+                        </span>
+                        } @empty {
+                        <span class="text-muted small">No hay diagnósticos añadidos.</span> }
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <button type="button" class="btn btn-light px-4 py-2 rounded-3 text-secondary fw-semibold" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <!-- Botón dinámico para Guardar o Actualizar -->
+                    <button type="button" class="btn btn-success px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal" (click)="guardarHistoria()">
+                        {{ editando ? 'Actualizar historial' : 'Guardar historial' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL SECUNDARIO: Búsqueda CIE - 10               -->
+<!-- ================================================= -->
+<div class="modal fade" id="modalBusquedaCie10" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-3">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold text-dark">Búsqueda CIE - 10</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <input type="text" class="form-control bg-light border-0 shadow-none" placeholder="Buscar por código o nombre..." [(ngModel)]="busquedaCie10" />
+                </div>
+                <div class="d-flex flex-column gap-2 mb-3" style="max-height: 250px; overflow-y: auto">
+                    @for (item of cie10Filtrados; track item.codigo) {
+                    <div class="p-2 bg-light rounded-3 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="text-success">{{ item.codigo }}</strong> -
+                            <span class="small text-dark">{{ item.nombre }}</span>
+                        </div>
+                        <button class="btn btn-sm rounded-circle fw-bold" [ngClass]="{
+                            'btn-success text-white': item.seleccionado,
+                            'btn-light text-success border': !item.seleccionado
+                        }" style="width: 32px; height: 32px" (click)="toggleSeleccionDiagnostico(item)">
+                            @if (item.seleccionado) { ✓ } @else { + }
+                        </button>
+                    </div>
+                    } @empty {
+                    <div class="text-center text-muted small py-3">No se encontraron diagnósticos.</div>
+                    }
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-light px-4 py-2 rounded-3 text-secondary fw-semibold" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-success px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#modalHistoriaClinica" (click)="anadirDiagnosticosSeleccionados()">
+                        Añadir Seleccionados
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL: Eliminar Historia                          -->
+<!-- ================================================= -->
+<div class="modal fade" id="modalEliminarHistorial" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-3">
+            <div class="text-center py-3">
+                <div class="text-warning display-4 mb-2">⚠️</div>
+                <h5 class="fw-bold text-dark mb-2">¿Eliminar Historia Clínica?</h5>
+                <p class="text-muted small px-4 mb-4">Esta acción eliminará el registro permanentemente.</p>
+                <div class="d-flex justify-content-center gap-3">
+                    <button type="button" class="btn btn-danger px-4 py-2 rounded-3 fw-bold" data-bs-dismiss="modal" (click)="confirmarEliminacion()">Sí, eliminar</button>
+                    <button type="button" class="btn btn-light px-4 py-2 rounded-3 text-secondary fw-bold" data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

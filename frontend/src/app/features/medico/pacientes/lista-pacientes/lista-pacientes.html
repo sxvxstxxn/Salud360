@@ -1,0 +1,305 @@
+<div class="animate__animated animate__fadeIn animate__faster">
+
+    <!-- CABECERA: Título y Botón Agregar Paciente -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">Pacientes</h3>
+            <p class="text-secondary small mb-0">Gestiona los pacientes del sistema</p>
+        </div>
+
+        @if (rolUsuario === 'Recepcionista') {
+        <button type="button" class="btn btn-success fw-bold px-4 py-2 rounded-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalPaciente" (click)="prepararNuevoPaciente()">
+            + Agregar Paciente
+        </button> }
+    </div>
+
+    <!-- TARJETA 1: Filtros de Búsqueda -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label text-secondary small fw-semibold mb-1">Buscar</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0 text-muted">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" class="form-control bg-light border-0 shadow-none ps-0" placeholder="Escriba el nombre o cédula" [(ngModel)]="filtroTexto" (ngModelChange)="resetearPaginacion()">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-secondary small fw-semibold mb-1">Estado</label>
+                    <select class="form-select bg-light border-0 shadow-none" [(ngModel)]="filtroEstado" (ngModelChange)="resetearPaginacion()">
+                        <option value="todos">Todas</option>
+                        <option value="activo">Activos</option>
+                        <option value="inactivo">Inactivos</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-secondary small fw-semibold mb-1">Mostrar</label>
+                    <select class="form-select bg-light border-0 shadow-none" [(ngModel)]="limiteRegistros" (ngModelChange)="resetearPaginacion()">
+                        <option [value]="5">5 registros</option>
+                        <option [value]="10">10 registros</option>
+                        <option [value]="20">20 registros</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TARJETA 2: Tabla de Datos -->
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+            <!-- SPINNER DE CARGA -->
+            <div *ngIf="cargando" class="text-center py-5 text-success">
+                <div class="spinner-border" role="status"></div>
+                <p class="mt-2 text-muted small">Cargando pacientes...</p>
+            </div>
+
+            <!-- CONTENIDO DE LA TABLA -->
+            <div *ngIf="!cargando" class="table-responsive">
+                <table class="table table-borderless align-middle mb-0">
+                    <thead class="border-bottom">
+                        <tr>
+                            <th class="text-secondary small fw-semibold pb-3">#</th>
+                            <th class="text-secondary small fw-semibold pb-3">Paciente</th>
+                            <th class="text-secondary small fw-semibold pb-3">Cédula</th>
+                            <th class="text-secondary small fw-semibold pb-3">Teléfono</th>
+                            <th class="text-secondary small fw-semibold pb-3">Sexo</th>
+                            <th class="text-secondary small fw-semibold pb-3">Estado</th>
+                            <th class="text-secondary small fw-semibold pb-3 text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- BUCLE QUE PINTA LOS DATOS PAGINADOS -->
+                        @for (p of pacientesPaginados; track p.id_paciente; let i = $index) {
+                        <tr class="border-bottom">
+                            <td class="text-secondary fw-semibold">{{ (paginaActual - 1) * limiteRegistros + i + 1 }}</td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ p.nombres }}</div>
+                                <div class="small text-secondary">{{ p.apellidos }}</div>
+                            </td>
+                            <td class="text-secondary small">{{ p.cedula }}</td>
+                            <td class="text-secondary small">{{ p.telefono || 'N/A' }}</td>
+                            <td class="text-secondary small">{{ p.sexo }}</td>
+                            <td>
+                                @if (p.estado !== false) {
+                                <span class="badge rounded-pill px-3 py-2 bg-success-subtle text-success fw-semibold" style="font-size: 0.75rem;">Activo</span> } @else {
+                                <span class="badge rounded-pill px-3 py-2 bg-danger-subtle text-danger fw-semibold" style="font-size: 0.75rem;">Inactivo</span> }
+                            </td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-1 align-items-center">
+                                    <!-- Botón Agendar Cita -->
+                                    <button class="btn btn-light btn-sm rounded-circle shadow-none d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" title="Agendar Cita" data-bs-toggle="offcanvas" data-bs-target="#offcanvasCitaMedica" (click)="seleccionarParaCita(p)">
+                                        <i class="bi bi-calendar-plus text-success"></i>
+                                    </button> @if (rolUsuario === 'Recepcionista') {
+                                    <!-- Botón Modificar Paciente -->
+                                    <button class="btn btn-light btn-sm rounded-circle shadow-none d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" title="Modificar" data-bs-toggle="modal" data-bs-target="#modalPaciente" (click)="prepararEditarPaciente(p)">
+                                        <i class="bi bi-pencil text-primary"></i>
+                                    </button>
+                                    <!-- Botón Eliminar / Desactivar Paciente -->
+                                    <button class="btn btn-light btn-sm rounded-circle shadow-none d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;" title="Eliminar" (click)="confirmarEliminacionPaciente(p)">
+                                        <i class="bi bi-trash text-danger"></i>
+                                    </button> }
+                                </div>
+                            </td>
+                        </tr>
+                        } @empty {
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">No se encontraron pacientes registrados o coincidentes.</td>
+                        </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <!-- PAGINACIÓN INFERIOR -->
+                @if (totalPaginas > 1) {
+                <div class="d-flex justify-content-between align-items-center pt-4 px-2">
+                    <span class="text-muted small">
+                        Mostrando página <strong>{{ paginaActual }}</strong> de <strong>{{ totalPaginas }}</strong>
+                    </span>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" [class.disabled]="paginaActual === 1">
+                                <button class="page-link" (click)="cambiarPagina(paginaActual - 1)">Anterior</button>
+                            </li>
+                            @for (pag of arregloPaginas; track pag) {
+                            <li class="page-item" [class.active]="paginaActual === pag">
+                                <button class="page-link" (click)="cambiarPagina(pag)">{{ pag }}</button>
+                            </li>
+                            }
+                            <li class="page-item" [class.disabled]="paginaActual === totalPaginas">
+                                <button class="page-link" (click)="cambiarPagina(paginaActual + 1)">Siguiente</button>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+                }
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- OFFCANVAS: Cita Medica Dinámico                   -->
+<!-- ================================================= -->
+<div class="offcanvas offcanvas-end border-0 shadow" tabindex="-1" id="offcanvasCitaMedica" style="width: 500px;" aria-labelledby="offcanvasCitaMedicaLabel">
+    <div class="offcanvas-header border-bottom bg-light px-4 py-3">
+        <h5 class="offcanvas-title fw-bold text-dark" id="offcanvasCitaMedicaLabel">
+            Cita Medica
+        </h5>
+        <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+
+    <div class="offcanvas-body p-4">
+        <form (ngSubmit)="guardarCita()">
+            <div class="mb-3">
+                <label class="form-label text-secondary small fw-semibold">Paciente</label>
+                <input type="text" class="form-control bg-light border-0" [value]="pacienteSeleccionado ? (pacienteSeleccionado.nombres + ' ' + pacienteSeleccionado.apellidos) : ''" readonly>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label text-secondary small fw-semibold">Especialidad</label>
+                    <select class="form-select bg-light border-0" [(ngModel)]="nuevaCita.id_especialidad" name="id_especialidad" (ngModelChange)="onEspecialidadChange($event)" required>
+                        <option value="" disabled selected>Seleccione especialidad</option>
+                        @for (esp of especialidades; track esp.id_especialidad) {
+                            <option [value]="esp.id_especialidad">{{ esp.nombre }}</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-secondary small fw-semibold">Médico</label>
+                    <select class="form-select bg-light border-0" [(ngModel)]="nuevaCita.id_medico" name="id_medico" required>
+                        <option value="" disabled selected>Seleccione médico</option>
+                        @for (med of medicosDisponibles; track med.id_medico) {
+                            <option [value]="med.id_medico">Dr. {{ med.nombres }} {{ med.apellidos }}</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-secondary small fw-semibold">Fecha</label>
+                <input type="date" class="form-control bg-light border-0" [(ngModel)]="nuevaCita.fecha" name="fecha" required>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label text-secondary small fw-semibold">Hora inicio</label>
+                    <input type="time" class="form-control bg-light border-0" [(ngModel)]="nuevaCita.hora_inicio" name="hora_inicio" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-secondary small fw-semibold">Hora fin</label>
+                    <input type="time" class="form-control bg-light border-0" [(ngModel)]="nuevaCita.hora_fin" name="hora_fin" required>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-secondary small fw-semibold">Motivo</label>
+                <input type="text" class="form-control bg-light border-0" placeholder="Ingrese el motivo de la consulta" [(ngModel)]="nuevaCita.motivo" name="motivo">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-secondary small fw-semibold">Observaciones</label>
+                <textarea class="form-control bg-light border-0" rows="3" placeholder="Observaciones adicionales..." [(ngModel)]="nuevaCita.observaciones" name="observaciones"></textarea>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label text-secondary small fw-semibold">Estado</label>
+                <select class="form-select bg-light border-0" [(ngModel)]="nuevaCita.estado" name="estado">
+                    <option value="Agendada">Agendada</option>
+                    <option value="Cancelada">Cancelada</option>
+                    <option value="Finalizada">Finalizada</option>
+                </select>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                <button type="button" class="btn btn-light px-4 py-2 rounded-3 text-secondary fw-semibold" data-bs-dismiss="offcanvas">Cancelar</button>
+                <button type="submit" class="btn btn-success px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="offcanvas">Guardar Cita</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ================================================= -->
+<!-- MODAL: Registrar / Modificar Paciente             -->
+<!-- ================================================= -->
+<div class="modal fade" id="modalPaciente" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 p-3">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="fw-bold text-dark">{{ editandoPaciente ? 'Modificar Paciente' : 'Registrar Paciente' }}</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form>
+                    <div class="row g-3 mb-3">
+                        <!-- Cédula: Máximo 10 caracteres -->
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Cédula</label>
+                            <input type="text" class="form-control bg-light border-0" [(ngModel)]="pacienteActual.cedula" name="cedula" maxlength="10" placeholder="" required />
+                        </div>
+                        <!-- Teléfono: Máximo 10 caracteres -->
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Teléfono</label>
+                            <input type="text" class="form-control bg-light border-0" [(ngModel)]="pacienteActual.telefono" name="telefono" maxlength="10" placeholder="" />
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <!-- Nombres: Máximo 50 caracteres -->
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Nombres</label>
+                            <input type="text" class="form-control bg-light border-0" [(ngModel)]="pacienteActual.nombres" name="nombres" maxlength="50" required />
+                        </div>
+                        <!-- Apellidos: Máximo 50 caracteres -->
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Apellidos</label>
+                            <input type="text" class="form-control bg-light border-0" [(ngModel)]="pacienteActual.apellidos" name="apellidos" maxlength="50" required />
+                        </div>
+                    </div>
+
+                    <!-- Dirección y Fecha de Nacimiento -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Dirección</label>
+                            <input type="text" class="form-control bg-light border-0" [(ngModel)]="pacienteActual.direccion" name="direccion" maxlength="100" placeholder="Dirección domiciliaria" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Fecha de Nacimiento</label>
+                            <input type="date" class="form-control bg-light border-0" [(ngModel)]="pacienteActual.fecha_nacimiento" name="fecha_nacimiento" required />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Sexo</label>
+                            <select class="form-select bg-light border-0" [(ngModel)]="pacienteActual.sexo" name="sexo">
+                                <option value="M">Masculino</option>
+                                <option value="F">Femenino</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-secondary">Tipo de Sangre</label>
+                            <select class="form-select bg-light border-0" [(ngModel)]="pacienteActual.tipo_sangre" name="tipo_sangre">
+                                <option value="O+">O+</option>
+                                <option value="O-">O-</option>
+                                <option value="A+">A+</option>
+                                <option value="A-">A-</option>
+                                <option value="B+">B+</option>
+                                <option value="B-">B-</option>
+                                <option value="AB+">AB+</option>
+                                <option value="AB-">AB-</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 pt-2">
+                        <button type="button" class="btn btn-light px-4 py-2 rounded-3 text-secondary fw-semibold" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-success px-4 py-2 rounded-3 fw-semibold" data-bs-dismiss="modal" (click)="guardarPacienteModal()">Guardar Paciente</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
