@@ -37,6 +37,9 @@ export class AgendaComponent implements OnInit {
 
   mesActualTexto: string = '';
   diasMes: { numero: number | null, fechaStr: string, esHoy: boolean }[] = [];
+  // Variables para controlar la navegación entre meses
+  anioActual: number = new Date().getFullYear();
+  mesActual: number = new Date().getMonth(); // 0 a 11
 
   mostrarAlertaFinalizada: boolean = false;
   mensajeAlerta: string = '';
@@ -173,27 +176,31 @@ export class AgendaComponent implements OnInit {
   }
 
   generarMiniCalendario() {
-    const ahora = new Date();
-    const anio = ahora.getFullYear();
-    const mes = ahora.getMonth();
-
     const nombresMeses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-    this.mesActualTexto = `${nombresMeses[mes]} De ${anio}`;
+    this.mesActualTexto = `${nombresMeses[this.mesActual]} De ${this.anioActual}`;
 
-    const primerDiaIndex = new Date(anio, mes, 1).getDay();
-    const ultimoDia = new Date(anio, mes + 1, 0).getDate();
-    const hoyStr = ahora.toISOString().split('T')[0];
+    const primerDiaIndex = new Date(this.anioActual, this.mesActual, 1).getDay();
+    const ultimoDia = new Date(this.anioActual, this.mesActual + 1, 0).getDate();
+    
+    // Solución al desfase de un día sin usar toISOString()
+    const ahora = new Date();
+    const anioH = ahora.getFullYear();
+    const mesH = String(ahora.getMonth() + 1).padStart(2, '0');
+    const diaH = String(ahora.getDate()).padStart(2, '0');
+    const hoyStr = `${anioH}-${mesH}-${diaH}`;
 
     let dias: { numero: number | null, fechaStr: string, esHoy: boolean }[] = [];
 
-    for (let i = 0; i < (primerDiaIndex === 0 ? 6 : primerDiaIndex - 1); i++) {
+    // Ajuste para que la semana empiece en Lunes (si prefieres Domingo, cambia a primerDiaIndex)
+    const espaciosVacios = primerDiaIndex === 0 ? 6 : primerDiaIndex - 1;
+    for (let i = 0; i < espaciosVacios; i++) {
       dias.push({ numero: null, fechaStr: '', esHoy: false });
     }
 
     for (let i = 1; i <= ultimoDia; i++) {
-      const mesF = String(mes + 1).padStart(2, '0');
+      const mesF = String(this.mesActual + 1).padStart(2, '0');
       const diaF = String(i).padStart(2, '0');
-      const fechaStr = `${anio}-${mesF}-${diaF}`;
+      const fechaStr = `${this.anioActual}-${mesF}-${diaF}`;
       dias.push({
         numero: i,
         fechaStr: fechaStr,
@@ -202,6 +209,19 @@ export class AgendaComponent implements OnInit {
     }
 
     this.diasMes = dias;
+  }
+
+  // --- NUEVOS MÉTODOS PARA CAMBIAR DE MES ---
+  cambiarMes(operacion: number) {
+    this.mesActual += operacion;
+    if (this.mesActual > 11) {
+      this.mesActual = 0;
+      this.anioActual++;
+    } else if (this.mesActual < 0) {
+      this.mesActual = 11;
+      this.anioActual--;
+    }
+    this.generarMiniCalendario();
   }
 
   seleccionarFecha(fechaStr: string) {
