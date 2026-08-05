@@ -403,7 +403,7 @@
               <tr>
                 <td class="fw-semibold">Dr. {{ c.medico }}</td>
                 <td>{{ c.paciente }}</td>
-                <td>{{ c.fecha | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ c.fecha ? c.fecha.substring(0, 10).split('-').reverse().join('/') : '' }}</td>
                 <td>{{ c.hora_inicio }} - {{ c.hora_fin }}</td>
               </tr>
             } @empty {
