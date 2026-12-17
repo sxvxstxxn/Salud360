@@ -13,6 +13,9 @@ dist/
 build/
 .angular/
 
+# Reportes de cobertura de pruebas
+coverage/
+
 # Archivos del sistema operativo
 .DS_Store
 Thumbs.db
