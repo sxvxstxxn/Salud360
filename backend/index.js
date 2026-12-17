@@ -1,4 +1,4 @@
-//inicio de sesion uwu
+// Inicio de sesión y configuración principal del servidor
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -8,9 +8,17 @@ const pool = require('./db');
 require('dotenv').config();
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.disable('x-powered-by');
 
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: allowedOrigins.length > 0 ? allowedOrigins : false
+}));
+app.use(express.json());
 
 // ==========================================
 // INICIO MÓDULO: AUTENTICACIÓN (LOGIN)
@@ -1205,9 +1213,9 @@ app.get('/api/dashboard/estadisticas', async(req, res) => {
         ]);
 
         res.json({
-            pacientesAtendidos: parseInt(resPacientes.rows[0].total, 10),
-            citasHoy: parseInt(resCitas.rows[0].total, 10),
-            especialidades: parseInt(resEspecialidades.rows[0].total, 10)
+            pacientesAtendidos: Number.parseInt(resPacientes.rows[0].total, 10),
+            citasHoy: Number.parseInt(resCitas.rows[0].total, 10),
+            especialidades: Number.parseInt(resEspecialidades.rows[0].total, 10)
         });
 
     } catch (error) {
