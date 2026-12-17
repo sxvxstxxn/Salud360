@@ -356,24 +356,47 @@ app.get('/api/medicos/:id/horarios', async(req, res) => {
 
 // 1. CREAR un nuevo médico (POST)
 app.post('/api/medicos', async(req, res) => {
-    // 1. Agregamos 'estado' a la desestructuración del body
-    const { cedula, nombres, apellidos, telefono, correo_electronico, contrasena, numero_licencia, id_especialidad, estado } = req.body;
+    const {
+        cedula,
+        nombres,
+        apellidos,
+        telefono,
+        correo_electronico,
+        contrasena,
+        numero_licencia,
+        especialidades,
+        estado
+    } = req.body;
+
+    // 1. Validación de campos obligatorios antes de abrir la conexión/transacción
+    if (!cedula || !nombres || !apellidos || !correo_electronico || !contrasena || !numero_licencia) {
+        return res.status(400).json({
+            error: 'Faltan campos obligatorios: cedula, nombres, apellidos, correo_electronico, contrasena y numero_licencia'
+        });
+    }
+
     const client = await pool.connect();
 
     try {
         await client.query('BEGIN');
+
         const saltRounds = 10;
         const hashedPassword = await bcrypt.hash(contrasena, saltRounds);
 
-        // 2. Modificamos la consulta para inyectar el estado ($5)
+        // Paso 1: Insertar en tabla persona
         const insertPersonaQuery = `
             INSERT INTO persona (cedula, nombres, apellidos, telefono, estado)
             VALUES ($1, $2, $3, $4, $5)
             RETURNING id_persona;
         `;
-        // Si no envían estado, por defecto será true (activo)
-        const estadoFinal = estado !== undefined ? estado : true;
-        const personaResult = await client.query(insertPersonaQuery, [cedula, nombres, apellidos, telefono, estadoFinal]);
+        const estadoFinal = typeof estado === 'boolean' ? estado : true;
+        const personaResult = await client.query(insertPersonaQuery, [
+            cedula.trim(),
+            nombres.trim(),
+            apellidos.trim(),
+            telefono || null,
+            estadoFinal
+        ]);
         const idPersona = personaResult.rows[0].id_persona;
 
         // Paso 2: Crear el usuario para el login
@@ -382,64 +405,117 @@ app.post('/api/medicos', async(req, res) => {
             VALUES ($1, $2, $3, $4)
             RETURNING id_usuario;
         `;
-        const usuarioResult = await client.query(insertUsuarioQuery, [idPersona, correo_electronico, hashedPassword, 'Medico']);
-        const idUsuario = usuarioResult.rows[0].id_usuario; // <-- Capturamos el id_usuario generado
+        const usuarioResult = await client.query(insertUsuarioQuery, [
+            idPersona,
+            correo_electronico.trim().toLowerCase(),
+            hashedPassword,
+            'Medico'
+        ]);
+        const idUsuario = usuarioResult.rows[0].id_usuario;
 
-        // Paso 3: Insertar en la tabla medico (AHORA SÍ INCLUIMOS id_usuario)
+        // Paso 3: Insertar en la tabla medico
         const insertMedicoQuery = `
             INSERT INTO medico (id_persona, id_usuario, numero_licencia)
             VALUES ($1, $2, $3)
             RETURNING id_medico;
         `;
-        // Pasamos idPersona, idUsuario y numero_licencia
-        const medicoResult = await client.query(insertMedicoQuery, [idPersona, idUsuario, numero_licencia]);
+        const medicoResult = await client.query(insertMedicoQuery, [
+            idPersona,
+            idUsuario,
+            numero_licencia.trim()
+        ]);
         const idMedico = medicoResult.rows[0].id_medico;
 
-        const { especialidades } = req.body;
-
-        if (especialidades && especialidades.length > 0) {
+        // Paso 4: Insertar especialidades solo si se recibió un arreglo válido
+        if (Array.isArray(especialidades) && especialidades.length > 0) {
             const insertEspecialidadQuery = `
-        INSERT INTO medico_especialidad (id_medico, id_especialidad)
-        VALUES ($1, $2);
-    `;
+                INSERT INTO medico_especialidad (id_medico, id_especialidad)
+                VALUES ($1, $2);
+            `;
             for (const id_esp of especialidades) {
                 await client.query(insertEspecialidadQuery, [idMedico, id_esp]);
             }
         }
 
         await client.query('COMMIT');
-        res.status(201).json({ message: 'Médico registrado exitosamente', id_medico: idMedico });
+        res.status(201).json({
+            message: 'Médico registrado exitosamente',
+            id_medico: idMedico
+        });
 
     } catch (error) {
         await client.query('ROLLBACK');
+        console.error('Error al registrar médico:', error.message);
+
+        // 23505 = violación de restricción UNIQUE en PostgreSQL (ej. cédula o correo duplicado)
+        if (error.code === '23505') {
+            return res.status(409).json({
+                error: 'Ya existe un registro con esa cédula, correo electrónico o número de licencia'
+            });
+        }
+
         res.status(500).json({ error: error.message });
     } finally {
         client.release();
     }
 });
+
 // 2. ACTUALIZAR un médico existente (PUT)
 app.put('/api/medicos/:id', async(req, res) => {
     const { id } = req.params;
-    // 1. Agregamos 'estado'
-    const { nombres, apellidos, telefono, correo_electronico, numero_licencia, id_especialidad, estado } = req.body;
+    const {
+        nombres,
+        apellidos,
+        telefono,
+        correo_electronico,
+        numero_licencia,
+        especialidades,
+        estado
+    } = req.body;
+
+    // 1. Validar que el ID del médico sea un entero positivo
+    const idMedico = Number(id);
+    if (!Number.isInteger(idMedico) || idMedico <= 0) {
+        return res.status(400).json({ error: 'El ID del médico no es válido' });
+    }
+
+    // 2. Validar campos obligatorios
+    if (!nombres || !apellidos || !correo_electronico || !numero_licencia) {
+        return res.status(400).json({
+            error: 'Faltan campos obligatorios: nombres, apellidos, correo_electronico y numero_licencia'
+        });
+    }
+
     const client = await pool.connect();
 
     try {
         await client.query('BEGIN');
 
         const getPersonaQuery = 'SELECT id_persona FROM medico WHERE id_medico = $1';
-        const resultPersona = await client.query(getPersonaQuery, [id]);
-        if (resultPersona.rows.length === 0) throw new Error('El médico no existe');
+        const resultPersona = await client.query(getPersonaQuery, [idMedico]);
+
+        // Si el médico no existe, responder 404 y hacer ROLLBACK
+        if (resultPersona.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'El médico no existe' });
+        }
 
         const idPersona = resultPersona.rows[0].id_persona;
 
-        // 2. Actualizamos la consulta para modificar el estado ($4)
+        // Paso 1: Actualizar datos en tabla persona (conservando estado actual si no se envía booleano)
+        const estadoFinal = typeof estado === 'boolean' ? estado : true;
         const updatePersonaQuery = `
             UPDATE persona 
             SET nombres = $1, apellidos = $2, telefono = $3, estado = $4
             WHERE id_persona = $5;
         `;
-        await client.query(updatePersonaQuery, [nombres, apellidos, telefono, estado, idPersona]);
+        await client.query(updatePersonaQuery, [
+            nombres.trim(),
+            apellidos.trim(),
+            telefono || null,
+            estadoFinal,
+            idPersona
+        ]);
 
         // Paso 2: Actualizar el correo en la tabla usuario
         const updateUsuarioQuery = `
@@ -447,7 +523,10 @@ app.put('/api/medicos/:id', async(req, res) => {
             SET correo_electronico = $1
             WHERE id_persona = $2;
         `;
-        await client.query(updateUsuarioQuery, [correo_electronico, idPersona]);
+        await client.query(updateUsuarioQuery, [
+            correo_electronico.trim().toLowerCase(),
+            idPersona
+        ]);
 
         // Paso 3: Actualizar datos del médico (Licencia)
         const updateMedicoQuery = `
@@ -455,19 +534,20 @@ app.put('/api/medicos/:id', async(req, res) => {
             SET numero_licencia = $1
             WHERE id_medico = $2;
         `;
-        await client.query(updateMedicoQuery, [numero_licencia, id]);
+        await client.query(updateMedicoQuery, [
+            numero_licencia.trim(),
+            idMedico
+        ]);
 
-        const { especialidades } = req.body;
-
-        // Actualizar especialidades
-        if (especialidades && especialidades.length > 0) {
-            await client.query('DELETE FROM medico_especialidad WHERE id_medico = $1', [id]);
+        // Paso 4: Sincronizar especialidades (si envían [] se limpian las anteriores)
+        if (Array.isArray(especialidades)) {
+            await client.query('DELETE FROM medico_especialidad WHERE id_medico = $1', [idMedico]);
             const insertEspecialidadQuery = `
-        INSERT INTO medico_especialidad (id_medico, id_especialidad)
-        VALUES ($1, $2);
-    `;
+                INSERT INTO medico_especialidad (id_medico, id_especialidad)
+                VALUES ($1, $2);
+            `;
             for (const id_esp of especialidades) {
-                await client.query(insertEspecialidadQuery, [id, id_esp]);
+                await client.query(insertEspecialidadQuery, [idMedico, id_esp]);
             }
         }
 
@@ -476,6 +556,14 @@ app.put('/api/medicos/:id', async(req, res) => {
 
     } catch (error) {
         await client.query('ROLLBACK');
+        console.error('Error al actualizar médico:', error.message);
+
+        if (error.code === '23505') {
+            return res.status(409).json({
+                error: 'El correo electrónico o número de licencia ya está registrado en otro usuario'
+            });
+        }
+
         res.status(500).json({ error: error.message });
     } finally {
         client.release();
@@ -807,7 +895,6 @@ app.post('/api/historial', async(req, res) => {
     }
 });
 
-// Obtener todos los historiales médicos
 // Obtener todos los historiales médicos con sus diagnósticos
 app.get('/api/historiales', async(req, res) => {
     try {
@@ -1210,7 +1297,7 @@ app.get('/api/medicos/especialidad/:id', async(req, res) => {
         res.json(result.rows);
     } catch (error) {
         console.error('Error al obtener médicos por especialidad:', error.message);
-        res.status(500).send('Error en el servidor');
+        res.status(500).json({ error: error.message });
     }
 });
 
@@ -1240,12 +1327,17 @@ app.get('/api/medico/citas/:idUsuario', async(req, res) => {
 app.patch('/api/citas/:id/atender', async(req, res) => {
     try {
         const { id } = req.params;
-        const query = `UPDATE cita_medica SET estado = 'Finalizada' WHERE id_cita = $1`;
-        await pool.query(query, [id]);
+        const query = `UPDATE cita_medica SET estado = 'Finalizada' WHERE id_cita = $1 RETURNING id_cita`;
+        const result = await pool.query(query, [id]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Cita médica no encontrada' });
+        }
+
         res.json({ message: 'Cita marcada como finalizada' });
     } catch (error) {
         console.error('Error al actualizar cita:', error.message);
-        res.status(500).send('Error en el servidor');
+        res.status(500).json({ error: 'Error en el servidor' });
     }
 });
 
@@ -1258,7 +1350,7 @@ app.patch('/api/citas/:id/cancelar', async(req, res) => {
         res.json({ message: 'Cita cancelada exitosamente' });
     } catch (error) {
         console.error('Error al cancelar cita:', error.message);
-        res.status(500).send('Error en el servidor');
+        res.status(500).json({ error: error.message });
     }
 });
 
@@ -1266,7 +1358,7 @@ app.get('/api/pacientes/cedula/:cedula', async(req, res) => {
     try {
         const { cedula } = req.params;
         const query = `
-            SELECT p.nombres, p.apellidos, p.cedula, pac.id_paciente
+            SELECT p.nombres, p.apellidos, p.cedula, pac.id_paciente1
             FROM paciente pac
             INNER JOIN persona p ON pac.id_persona = p.id_persona
             WHERE p.cedula = $1;
